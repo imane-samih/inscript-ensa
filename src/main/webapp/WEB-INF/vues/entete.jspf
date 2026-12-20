@@ -13,23 +13,21 @@
     <input type="text" name="q" placeholder="Code ou intitulé">
     <input type="submit" value="Rechercher">
   </form> |
+  <%-- TP 4 : le serveur authentifie (Basic). Plus de page de connexion ni de bouton de déconnexion. --%>
   <c:choose>
     <c:when test="${not empty sessionScope.cne}">
       <a href="<c:url value='/etudiant/dossier'/>">Mon dossier</a> |
       <a href="<c:url value='/etudiant/panier'/>">Mon panier</a> |
-      <form action="<c:url value='/deconnexion'/>" method="post" style="display:inline;">
-        <input type="submit" value="Déconnexion (<c:out value='${sessionScope.cne}'/>)">
-      </form>
+      <a href="<c:url value='/etudiant/catalogue.xhtml'/>">S'inscrire (Faces)</a> |
+      Connecté(e) : <c:out value="${sessionScope.cne}"/>
     </c:when>
-    <c:when test="${sessionScope.role == 'admin'}">
+    <c:when test="${pageContext.request.isUserInRole('admin')}">
       <a href="<c:url value='/admin/inscrits'/>">Administration</a> |
       <a href="<c:url value='/admin/modules/nouveau'/>">Nouveau module</a> |
-      <form action="<c:url value='/deconnexion'/>" method="post" style="display:inline;">
-        <input type="submit" value="Déconnexion (admin)">
-      </form>
+      Connecté : <c:out value="${pageContext.request.remoteUser}"/>
     </c:when>
     <c:otherwise>
-      <a href="<c:url value='/connexion'/>">Connexion</a>
+      <a href="<c:url value='/etudiant/dossier'/>">Connexion</a>
     </c:otherwise>
   </c:choose>
 </nav>

@@ -3,6 +3,7 @@ package ma.ensaf.inscript.service;
 import java.time.LocalDate;
 import java.util.List;
 
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -21,12 +22,6 @@ public class InscriptionService {
 
     @PersistenceContext
     private EntityManager em;
-
-    /** L'étudiant si le CNE et le mot de passe sont bons, sinon null. */
-    public Etudiant authentifier(String cne, String motDePasse) {
-        Etudiant e = etudiant(cne);
-        return (e != null && e.getMotDePasse().equals(motDePasse)) ? e : null;
-    }
 
     /** L'étudiant de ce CNE, ou null. */
     public Etudiant etudiant(String cne) {
@@ -99,6 +94,28 @@ public class InscriptionService {
             nouvelles++;
         }
         return nouvelles;
+    }
+
+    /**
+     * TP 4 : supprime l'inscription et rend la place, dans une transaction. Réservée à l'administrateur
+     * (R5, vérifiée ici par le conteneur EJB, en plus des contraintes de web.xml).
+     * Renvoie false s'il n'y avait aucune inscription de cet étudiant à ce module.
+     */
+    @RolesAllowed("admin")
+    public boolean desinscrire(String cne, String code) {
+        List<Inscription> res = em.createQuery("SELECT i FROM Inscription i"
+                        + " WHERE i.etudiant.cne = :cne AND i.module.code = :code", Inscription.class)
+                .setParameter("cne", cne)
+                .setParameter("code", code)
+                .getResultList();
+        if (res.isEmpty()) {
+            return false;
+        }
+        Inscription inscription = res.get(0);
+        Module module = inscription.getModule();
+        em.remove(inscription);
+        module.setPlaces(module.getPlaces() + 1);       // la place est rendue (UPDATE avec la version)
+        return true;
     }
 
     private boolean dejaInscrit(Etudiant etudiant, String code) {

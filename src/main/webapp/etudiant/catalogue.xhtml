@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="fr"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core">
+<h:head>
+    <meta charset="UTF-8"/>
+    <title>Catalogue de mon semestre - Inscript'ENSA</title>
+</h:head>
+<h:body>
+    <nav style="border-bottom:1px solid #ccc; padding-bottom:8px;">
+        <a href="#{request.contextPath}/modules">Catalogue</a> |
+        <a href="#{request.contextPath}/etudiant/dossier">Mon dossier</a> |
+        Connecté(e) : #{catalogue.cne}
+    </nav>
+
+    <h1>Catalogue de mon semestre</h1>
+    <p>Filière #{catalogue.filiere} : choisissez un semestre, puis inscrivez-vous d'un clic.</p>
+
+    <h:form id="catalogue">
+        <h:outputLabel for="semestre" value="Semestre : "/>
+        <!-- f:ajax : au changement, le formulaire n'envoie que le menu et ne réaffiche que le tableau -->
+        <h:selectOneMenu id="semestre" value="#{catalogue.semestre}">
+            <f:selectItems value="#{catalogue.semestres}" var="s" itemValue="#{s}" itemLabel="Semestre #{s}"/>
+            <f:ajax render="modules"/>
+        </h:selectOneMenu>
+
+        <h:messages id="messages" globalOnly="true" style="font-weight:bold;"
+                    infoStyle="color:green;" errorStyle="color:#b00020;"/>
+
+        <h:dataTable id="modules" value="#{catalogue.modules}" var="m" border="1" cellpadding="4">
+            <h:column>
+                <f:facet name="header">Code</f:facet>
+                #{m.code}
+            </h:column>
+            <h:column>
+                <f:facet name="header">Intitulé</f:facet>
+                #{m.intitule}
+            </h:column>
+            <h:column>
+                <f:facet name="header">Places</f:facet>
+                #{m.complet ? 'Complet' : m.places}
+            </h:column>
+            <h:column>
+                <f:facet name="header">Action</f:facet>
+                <h:commandButton value="S'inscrire" action="#{catalogue.inscrire(m.code)}"/>
+            </h:column>
+        </h:dataTable>
+    </h:form>
+</h:body>
+</html>

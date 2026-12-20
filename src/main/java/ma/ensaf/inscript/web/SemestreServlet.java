@@ -29,7 +29,7 @@ public class SemestreServlet extends HttpServlet {
         HttpSession session = req.getSession(false);
         String cne = (session != null) ? (String) session.getAttribute("cne") : null;
         if (cne == null) {
-            resp.sendRedirect(req.getContextPath() + "/connexion");
+            resp.sendError(HttpServletResponse.SC_FORBIDDEN);   // TP 4 : réservé aux étudiants (contrainte de web.xml)
             return;
         }
 

@@ -2,17 +2,17 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<title>Inscript'ENSA - version 3</title>
+<title>Inscript'ENSA - version 4</title>
 </head>
 <body>
-<h1>Inscript'ENSA - version 3 (JPA, CDI, transactions sur GlassFish)</h1>
+<h1>Inscript'ENSA - version 4 (API REST, Jakarta Faces, sécurité par le serveur)</h1>
 <ul>
-  <li><a href="modules">Catalogue des modules</a> (lu dans MySQL par JPA)</li>
+  <li><a href="modules">Catalogue des modules</a></li>
   <li><a href="recherche?q=jakarta">Recherche</a></li>
-  <li><a href="connexion">Connexion</a> : D130000101 / salma2026, ou admin / admin2026</li>
-  <li><a href="etudiant/panier">Mon panier</a> et <a href="etudiant/dossier">mon dossier</a> (inscription à tout un semestre)</li>
-  <li><a href="admin/inscrits">Administration</a> : inscrits, suppression, maintenance</li>
-  <li><a href="admin/modules/nouveau">Nouveau module</a></li>
+  <li><a href="etudiant/dossier">Mon dossier</a> : le navigateur demande l'identifiant (CNE) et le mot de passe, par exemple D130000101 / salma2026</li>
+  <li><a href="etudiant/catalogue.xhtml">Catalogue de mon semestre</a> (Jakarta Faces, filtre en AJAX)</li>
+  <li><a href="admin/inscrits">Administration</a> : admin / admin2026 (dans une fenêtre privée)</li>
+  <li><a href="api/modules?filiere=GI">API REST</a> : GET /api/modules?filiere=GI, en JSON</li>
 </ul>
 </body>
 </html>

@@ -1,0 +1,144 @@
+﻿##### 01 GET modules?filiere=GI
+HTTP/1.1 200 OK
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+Content-Type: application/json
+Content-Length: 471
+
+[{"code":"M231","complet":false,"filiere":"GI","intitule":"Technologie Jakarta EE et frameworks avancés","places":40,"semestre":3},{"code":"M232","complet":false,"filiere":"GI","intitule":"Bases de données avancées et NoSQL","places":35,"semestre":3},{"code":"M233","complet":true,"filiere":"GI","intitule":"Réseaux et sécurité","places":0,"semestre":3},{"code":"M241","complet":false,"filiere":"GI","intitule":"Intelligence artificielle","places":30,"semestre":4}]
+##### 02 GET modules/Z999
+HTTP/1.1 404 Not Found
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+Content-Type: application/json
+Content-Length: 34
+
+{"erreur":"Module inconnu : Z999"}
+##### 03 POST modules sans -u
+HTTP/1.1 401 Unauthorized
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+WWW-Authenticate: Basic realm="Inscript'ENSA"
+Content-Type: application/json;charset=UTF-8
+Transfer-Encoding: chunked
+
+{"erreur":"Authentification requise"}
+##### 04 POST modules Salma
+HTTP/1.1 403 Forbidden
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+Content-Type: application/json;charset=UTF-8
+Transfer-Encoding: chunked
+
+{"erreur":"Accès refusé : votre rôle ne permet pas cette action"}
+##### 05 POST modules admin
+HTTP/1.1 201 Created
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+Location: http://localhost:8080/inscript/api/modules/M299
+Content-Type: application/json
+Content-Length: 103
+
+{"code":"M299","complet":false,"filiere":"GI","intitule":"Module de test API","places":10,"semestre":4}
+##### 06 POST modules admin, une seconde fois
+HTTP/1.1 409 Conflict
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+Content-Type: application/json
+Content-Length: 34
+
+{"erreur":"Ce code existe déjà"}
+##### 07 POST modules admin, code m9
+HTTP/1.1 400 Bad Request
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+Content-Type: application/json
+Connection: close
+Content-Length: 62
+
+{"erreur":"Une lettre majuscule et trois chiffres (ex. M231)"}
+##### 08 DELETE modules/M299 admin
+HTTP/1.1 204 No Content
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+
+
+##### 09 DELETE modules/M299 admin, une seconde fois
+HTTP/1.1 404 Not Found
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+Content-Type: application/json
+Content-Length: 34
+
+{"erreur":"Module inconnu : M299"}
+##### 10 GET etudiants/D130000103/inscriptions Youssef
+HTTP/1.1 200 OK
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+Content-Type: application/json
+Content-Length: 208
+
+[{"code":"M231","date":"2026-09-15","intitule":"Technologie Jakarta EE et frameworks avancés","semestre":3},{"code":"M232","date":"2026-09-15","intitule":"Bases de données avancées et NoSQL","semestre":3}]
+##### 11 GET etudiants/D130000103/inscriptions Salma
+HTTP/1.1 403 Forbidden
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+Content-Type: application/json
+Content-Length: 83
+
+{"erreur":"Accès refusé : vous ne pouvez consulter que vos propres inscriptions"}
+##### 12 GET etudiants/XXX/inscriptions admin
+HTTP/1.1 404 Not Found
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+Content-Type: application/json
+Content-Length: 36
+
+{"erreur":"Étudiant inconnu : XXX"}
+##### 13 POST inscriptions Salma M231
+HTTP/1.1 201 Created
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+Location: http://localhost:8080/inscript/api/etudiants/D130000101/inscriptions
+Content-Type: application/json
+Content-Length: 34
+
+{"cne":"D130000101","code":"M231"}
+##### 14 POST inscriptions Salma pour Youssef
+HTTP/1.1 403 Forbidden
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+Content-Type: application/json
+Content-Length: 73
+
+{"erreur":"Accès refusé : un étudiant ne peut inscrire que lui-même"}
+##### 15 DELETE inscriptions/D130000101/M231 sans -u
+HTTP/1.1 403 Forbidden
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+Content-Type: application/json
+Content-Length: 68
+
+{"erreur":"Accès refusé : action réservée à un administrateur"}
+##### 16 DELETE inscriptions/D130000101/M231 admin
+HTTP/1.1 204 No Content
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+
+
+##### 17 DELETE inscriptions/D130000101/M231 admin, une seconde fois
+HTTP/1.1 404 Not Found
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+Content-Type: application/json
+Content-Length: 53
+
+{"erreur":"Aucune inscription de D130000101 à M231"}
+##### 18 (etape 2) POST inscriptions Salma M233
+HTTP/1.1 409 Conflict
+Server: Eclipse GlassFish 8.0.5
+X-Powered-By: Servlet/6.1 JSP/4.0(Eclipse GlassFish 8.0.5 Java/Eclipse Adoptium/21)
+Content-Type: application/json
+Content-Length: 29
+
+{"erreur":"M233 est complet"}

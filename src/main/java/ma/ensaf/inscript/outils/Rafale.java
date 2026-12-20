@@ -5,7 +5,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
@@ -16,6 +18,7 @@ import java.util.regex.Pattern;
  * À lancer comme un programme Java ordinaire (clic droit > Run As > Java Application),
  * pendant que le serveur tourne. Argument facultatif : le code du module (M299 par défaut).
  * TP 3 : affiche aussi le code HTTP de chaque validation et le message flash reçu par chaque étudiant.
+ * TP 4 : plus de page /connexion ; chaque requête porte les identifiants Basic de l'étudiant (en-tête Authorization).
  */
 public class Rafale {
 
@@ -28,17 +31,19 @@ public class Rafale {
 
         // 1. Chaque étudiant a son propre client, donc ses propres cookies (sa session)
         List<HttpClient> clients = new ArrayList<>();
+        List<String> identifiants = new ArrayList<>();
         for (String[] compte : comptes) {
             HttpClient client = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
-            envoyer(client, "/connexion", "identifiant=" + compte[0] + "&motDePasse=" + compte[1]);
-            envoyer(client, "/etudiant/panier", "action=ajouter&code=" + code);
+            String basic = basic(compte);
+            envoyer(client, basic, "/etudiant/panier", "action=ajouter&code=" + code);
             clients.add(client);
+            identifiants.add(basic);
         }
 
         // 2. Les trois validations partent ensemble, sans attendre les réponses
         List<CompletableFuture<HttpResponse<String>>> envois = new ArrayList<>();
-        for (HttpClient client : clients) {
-            envois.add(client.sendAsync(requete("/etudiant/panier", "action=valider"),
+        for (int i = 0; i < clients.size(); i++) {
+            envois.add(clients.get(i).sendAsync(requete(identifiants.get(i), "/etudiant/panier", "action=valider"),
                     HttpResponse.BodyHandlers.ofString()));
         }
 
@@ -48,7 +53,8 @@ public class Rafale {
         for (int i = 0; i < clients.size(); i++) {
             HttpResponse<String> reponse = envois.get(i).join();
             String dossier = clients.get(i).send(
-                    HttpRequest.newBuilder(URI.create(BASE + "/etudiant/dossier")).GET().build(),
+                    HttpRequest.newBuilder(URI.create(BASE + "/etudiant/dossier"))
+                            .header("Authorization", identifiants.get(i)).GET().build(),
                     HttpResponse.BodyHandlers.ofString()).body();
             Matcher m = flash.matcher(dossier);
             System.out.println(comptes[i][0] + " : HTTP " + reponse.statusCode() + " -> "
@@ -58,12 +64,19 @@ public class Rafale {
                 + " et " + BASE + "/admin/inscrits?code=" + code);
     }
 
-    private static void envoyer(HttpClient client, String chemin, String corps) throws Exception {
-        client.send(requete(chemin, corps), HttpResponse.BodyHandlers.discarding());
+    /** L'en-tête Basic : « Basic » suivi de « cne:motDePasse » en Base64. */
+    private static String basic(String[] compte) {
+        return "Basic " + Base64.getEncoder()
+                .encodeToString((compte[0] + ":" + compte[1]).getBytes(StandardCharsets.UTF_8));
     }
 
-    private static HttpRequest requete(String chemin, String corps) {
+    private static void envoyer(HttpClient client, String basic, String chemin, String corps) throws Exception {
+        client.send(requete(basic, chemin, corps), HttpResponse.BodyHandlers.discarding());
+    }
+
+    private static HttpRequest requete(String basic, String chemin, String corps) {
         return HttpRequest.newBuilder(URI.create(BASE + chemin))
+                .header("Authorization", basic)
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(corps))
                 .build();

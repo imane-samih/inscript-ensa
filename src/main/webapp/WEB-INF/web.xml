@@ -15,7 +15,8 @@
         </cookie-config>
     </session-config>
 
-    <!-- 1. Déclarations des Filtres (Ordre : Journal, Maintenance, Auth, Admin) -->
+    <!-- 1. Les filtres (ordre : Journal, Maintenance, Identite).
+         TP 4 : AuthFilter et AdminFilter ont disparu, le serveur contrôle l'accès (section 4). -->
     <filter>
         <filter-name>JournalFilter</filter-name>
         <filter-class>ma.ensaf.inscript.filtre.JournalFilter</filter-class>
@@ -35,23 +36,12 @@
     </filter-mapping>
 
     <filter>
-        <filter-name>AuthFilter</filter-name>
-        <filter-class>ma.ensaf.inscript.filtre.AuthFilter</filter-class>
+        <filter-name>IdentiteFilter</filter-name>
+        <filter-class>ma.ensaf.inscript.securite.IdentiteFilter</filter-class>
     </filter>
     <filter-mapping>
-        <filter-name>AuthFilter</filter-name>
+        <filter-name>IdentiteFilter</filter-name>
         <url-pattern>/etudiant/*</url-pattern>
-    </filter-mapping>
-
-    <filter>
-        <filter-name>AdminFilter</filter-name>
-        <filter-class>ma.ensaf.inscript.filtre.AdminFilter</filter-class>
-    </filter>
-    <filter-mapping>
-        <filter-name>AdminFilter</filter-name>
-        <url-pattern>/admin/*</url-pattern>
-        <dispatcher>REQUEST</dispatcher>
-        <dispatcher>FORWARD</dispatcher>
     </filter-mapping>
 
     <!-- 2. Paramètres de contexte -->
@@ -59,12 +49,101 @@
         <param-name>anneeUniversitaire</param-name>
         <param-value>2026-2027</param-value>
     </context-param>
-    <!-- TP 3 : la connexion à la base est déclarée dans GlassFish (pool InscriptPool, ressource jdbc/inscript),
-         plus dans web.xml. Le compte admin reste vérifié par ConnexionServlet jusqu'au TP 4. -->
+    <!-- Jakarta Faces : messages d'erreur détaillés pendant le développement -->
     <context-param>
-        <param-name>admin.motDePasse</param-name>
-        <param-value>admin2026</param-value>
+        <param-name>jakarta.faces.PROJECT_STAGE</param-name>
+        <param-value>Development</param-value>
     </context-param>
+
+    <!-- 3. Jakarta Faces : la FacesServlet traite les pages .xhtml -->
+    <servlet>
+        <servlet-name>FacesServlet</servlet-name>
+        <servlet-class>jakarta.faces.webapp.FacesServlet</servlet-class>
+        <load-on-startup>1</load-on-startup>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>FacesServlet</servlet-name>
+        <url-pattern>*.xhtml</url-pattern>
+    </servlet-mapping>
+
+    <!-- 4. La sécurité confiée au serveur (mécanisme Basic et comptes : securite.SecuriteConfig) -->
+
+    <!-- R5 : l'administration (et /rapport, qui y mène par un forward) réservée au rôle admin -->
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>administration</web-resource-name>
+            <url-pattern>/admin/*</url-pattern>
+            <url-pattern>/rapport</url-pattern>
+        </web-resource-collection>
+        <auth-constraint>
+            <role-name>admin</role-name>
+        </auth-constraint>
+    </security-constraint>
+
+    <!-- Les pages de l'étudiant (dossier, panier, semestre, catalogue Faces) -->
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>espace etudiant</web-resource-name>
+            <url-pattern>/etudiant/*</url-pattern>
+        </web-resource-collection>
+        <auth-constraint>
+            <role-name>etudiant</role-name>
+        </auth-constraint>
+    </security-constraint>
+
+    <!-- API : créer et supprimer un module, pour l'admin ; la lecture (GET) reste publique -->
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>api modules en ecriture</web-resource-name>
+            <url-pattern>/api/modules/*</url-pattern>
+            <http-method>POST</http-method>
+            <http-method>DELETE</http-method>
+        </web-resource-collection>
+        <auth-constraint>
+            <role-name>admin</role-name>
+        </auth-constraint>
+    </security-constraint>
+
+    <!-- API : s'inscrire, pour un étudiant -->
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>api inscriptions en ecriture</web-resource-name>
+            <url-pattern>/api/inscriptions/*</url-pattern>
+            <http-method>POST</http-method>
+        </web-resource-collection>
+        <auth-constraint>
+            <role-name>etudiant</role-name>
+        </auth-constraint>
+    </security-constraint>
+
+    <!-- API : les inscriptions d'un étudiant, pour les deux rôles (R6 vérifiée dans la ressource) -->
+    <security-constraint>
+        <web-resource-collection>
+            <web-resource-name>api etudiants</web-resource-name>
+            <url-pattern>/api/etudiants/*</url-pattern>
+        </web-resource-collection>
+        <auth-constraint>
+            <role-name>admin</role-name>
+            <role-name>etudiant</role-name>
+        </auth-constraint>
+    </security-constraint>
+
+    <security-role>
+        <role-name>admin</role-name>
+    </security-role>
+    <security-role>
+        <role-name>etudiant</role-name>
+    </security-role>
+
+    <!-- Les refus du serveur (401, 403) : un corps JSON pour l'API, une page courte sinon -->
+    <error-page>
+        <error-code>401</error-code>
+        <location>/erreur-acces</location>
+    </error-page>
+    <error-page>
+        <error-code>403</error-code>
+        <location>/erreur-acces</location>
+    </error-page>
 
     <!-- Les formulaires envoient de l'UTF-8 : les accents saisis arrivent intacts en base -->
     <request-character-encoding>UTF-8</request-character-encoding>

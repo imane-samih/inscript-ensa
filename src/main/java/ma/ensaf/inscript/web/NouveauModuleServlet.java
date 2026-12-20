@@ -1,7 +1,6 @@
 package ma.ensaf.inscript.web;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.Map;
 
 import jakarta.inject.Inject;
@@ -13,6 +12,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import ma.ensaf.inscript.dao.ModuleDao;
 import ma.ensaf.inscript.model.Module;
+import ma.ensaf.inscript.service.ControleModule;
 
 /** Création d'un module (R5 : réservé à l'administrateur, via AdminFilter). */
 @WebServlet("/admin/modules/nouveau")
@@ -35,33 +35,16 @@ public class NouveauModuleServlet extends HttpServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
 
-        Map<String, String> erreurs = new HashMap<>();
-
         String code = champ(req, "code");
-        if (!code.matches("[A-Z][0-9]{3}")) {
-            erreurs.put("code", "Une lettre majuscule et trois chiffres (ex. M231)");
-        } else if (moduleDao.findByCode(code) != null) {
-            erreurs.put("code", "Le module " + code + " existe déjà");
-        }
-
         String intitule = champ(req, "intitule");
-        if (intitule.isEmpty()) {
-            erreurs.put("intitule", "L'intitulé est obligatoire");
-        }
-
         String filiere = champ(req, "filiere");
-        if (!Module.filiereExiste(filiere)) {
-            erreurs.put("filiere", "GI ou GM");
-        }
+        Integer semestre = entier(champ(req, "semestre"));
+        Integer places = entier(champ(req, "places"));
 
-        int semestre = entier(champ(req, "semestre"));
-        if (semestre < 1 || semestre > 10) {
-            erreurs.put("semestre", "Un nombre de 1 à 10");
-        }
-
-        int places = entier(champ(req, "places"));
-        if (places < 0) {
-            erreurs.put("places", "Un nombre positif ou nul");
+        // TP 4 : les cinq contrôles sont partagés avec l'API REST (ControleModule)
+        Map<String, String> erreurs = ControleModule.erreurs(code, intitule, filiere, semestre, places);
+        if (!erreurs.containsKey("code") && moduleDao.findByCode(code) != null) {
+            erreurs.put("code", "Le module " + code + " existe déjà");
         }
 
         if (!erreurs.isEmpty()) {
@@ -80,11 +63,12 @@ public class NouveauModuleServlet extends HttpServlet {
         return (v == null) ? "" : v.trim();
     }
 
-    private static int entier(String texte) {
+    /** Le nombre saisi, ou null s'il est absent ou illisible. */
+    private static Integer entier(String texte) {
         try {
-            return Integer.parseInt(texte);
+            return Integer.valueOf(texte);
         } catch (NumberFormatException e) {
-            return -1;
+            return null;
         }
     }
 }

@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.ejb.EJBException;
+import jakarta.inject.Inject;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -12,17 +14,23 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import ma.ensaf.inscript.dao.ModuleDao;
-import ma.ensaf.inscript.model.Donnees;
-import ma.ensaf.inscript.model.InscriptionRefusee;
 import ma.ensaf.inscript.model.Module;
+import ma.ensaf.inscript.service.InscriptionException;
+import ma.ensaf.inscript.service.InscriptionService;
 
 /**
- * Le panier (List<String> de codes) rangé dans la session. loadOnStartup = 1.
- * Une seule instance pour tous les threads : aucun attribut d'instance lié à une requête.
+ * Le panier (List<String> de codes) rangé dans la session : la seule donnée qui reste en mémoire.
+ * La validation appelle service.inscrire pour chaque code : un appel, une transaction.
  */
 @WebServlet(urlPatterns = "/etudiant/panier", loadOnStartup = 1)
 public class PanierServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+
+    @Inject
+    private ModuleDao moduleDao;
+
+    @Inject
+    private InscriptionService service;
 
     @Override
     public void init() throws ServletException {
@@ -43,9 +51,7 @@ public class PanierServlet extends HttpServlet {
             resp.sendRedirect(req.getContextPath() + "/connexion");
             return;
         }
-        ModuleDao moduleDao = (ModuleDao) getServletContext().getAttribute("moduleDao");
 
-        // Les modules du panier, lus dans la base (un code dont le module a été supprimé est retiré)
         List<String> panier = panier(session);
         List<Module> modules = new ArrayList<>();
         for (String code : new ArrayList<>(panier)) {
@@ -72,8 +78,6 @@ public class PanierServlet extends HttpServlet {
             resp.sendRedirect(req.getContextPath() + "/connexion");
             return;
         }
-        Donnees donnees = (Donnees) getServletContext().getAttribute("donnees");
-        ModuleDao moduleDao = (ModuleDao) getServletContext().getAttribute("moduleDao");
         List<String> panier = panier(session);
 
         String action = req.getParameter("action");
@@ -90,10 +94,15 @@ public class PanierServlet extends HttpServlet {
             List<String> refus = new ArrayList<>();
             for (String c : panier) {
                 try {
-                    donnees.inscrire(cne, c);       // R1, R2 dans Donnees ; R3 par la base (prendrePlace)
+                    service.inscrire(cne, c);       // une transaction par module
                     validees++;
-                } catch (InscriptionRefusee e) {
-                    refus.add(e.getMessage());      // un refus n'arrête pas les autres
+                } catch (InscriptionException e) {
+                    refus.add(e.getMessage());      // R1 à R3 : un refus n'arrête pas les autres
+                } catch (EJBException e) {
+                    // Verrouillage optimiste : une autre inscription a modifié le module entre-temps
+                    // (OptimisticLockException, enveloppée par le conteneur dans une EJBException)
+                    log(">>> Validation de " + c + " par " + cne + " annulée : " + causeRacine(e));
+                    refus.add(c + " vient d'être modifié par une autre inscription : réessayez");
                 }
             }
             panier.clear();
@@ -103,13 +112,23 @@ public class PanierServlet extends HttpServlet {
                 flash += " Refusées : " + String.join(" ; ", refus);
             }
             session.setAttribute("flash", flash);
-
-            // Post/Redirect/Get
             resp.sendRedirect(req.getContextPath() + "/etudiant/dossier");
             return;
         }
 
         resp.sendRedirect(req.getContextPath() + "/etudiant/panier");
+    }
+
+    /** La première exception de la chaîne (OptimisticLockException derrière l'EJBException). */
+    private static String causeRacine(Throwable e) {
+        Throwable t = e;
+        while (t.getCause() != null && t.getCause() != t) {
+            t = t.getCause();
+            if (t instanceof jakarta.persistence.OptimisticLockException) {
+                break;
+            }
+        }
+        return t.getClass().getName();
     }
 
     @SuppressWarnings("unchecked")

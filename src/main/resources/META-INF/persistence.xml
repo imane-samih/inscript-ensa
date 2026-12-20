@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_2.xsd"
+             version="3.2">
+
+    <persistence-unit name="inscript">
+        <!-- la source de données déclarée dans GlassFish : l'application ne connaît que ce nom -->
+        <jta-data-source>jdbc/inscript</jta-data-source>
+        <!-- toutes les classes @Entity du projet -->
+        <exclude-unlisted-classes>false</exclude-unlisted-classes>
+        <!-- pas de cache : une modification faite dans phpMyAdmin se voit tout de suite -->
+        <shared-cache-mode>NONE</shared-cache-mode>
+        <properties>
+            <!-- le SQL envoyé à MySQL, avec la valeur des paramètres, dans le journal de GlassFish -->
+            <property name="eclipselink.logging.logger" value="DefaultLogger"/>
+            <property name="eclipselink.logging.level.sql" value="FINE"/>
+            <property name="eclipselink.logging.parameters" value="true"/>
+        </properties>
+    </persistence-unit>
+</persistence>

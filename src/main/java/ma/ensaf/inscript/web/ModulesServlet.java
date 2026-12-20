@@ -2,6 +2,7 @@ package ma.ensaf.inscript.web;
 
 import java.io.IOException;
 
+import jakarta.inject.Inject;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.Cookie;
@@ -10,18 +11,18 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import ma.ensaf.inscript.dao.ModuleDao;
-import ma.ensaf.inscript.model.Donnees;
 import ma.ensaf.inscript.model.Module;
 
-/**
- * Contrôleur du catalogue : /modules (la liste) et /modules/CODE (le détail).
- * Lit la requête, appelle le DAO, dépose des attributs, puis forward vers une vue.
- */
+/** Contrôleur du catalogue : /modules (la liste) et /modules/CODE (le détail). */
 @WebServlet({"/modules", "/modules/*"})
 public class ModulesServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
     private static final String COOKIE_FILIERE = "derniereFiliere";
+
+    // CDI : le conteneur fournit le DAO (ModuleDaoJpa, la seule implémentation de l'interface)
+    @Inject
+    private ModuleDao moduleDao;
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -38,8 +39,6 @@ public class ModulesServlet extends HttpServlet {
     private void afficherListe(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
 
-        Donnees donnees = (Donnees) getServletContext().getAttribute("donnees");
-        ModuleDao moduleDao = (ModuleDao) getServletContext().getAttribute("moduleDao");
         String filiere = req.getParameter("filiere");
 
         if ("toutes".equals(filiere)) {
@@ -47,7 +46,7 @@ public class ModulesServlet extends HttpServlet {
             filiere = null;
         } else if (filiere != null && !filiere.isBlank()) {
             filiere = filiere.trim();
-            if (!donnees.filiereExiste(filiere)) {
+            if (!Module.filiereExiste(filiere)) {
                 resp.sendError(HttpServletResponse.SC_NOT_FOUND, "Filière inconnue : " + filiere);
                 return;
             }
@@ -58,24 +57,21 @@ public class ModulesServlet extends HttpServlet {
             resp.addCookie(c);
         } else {
             filiere = lireCookie(req);
-            if (filiere != null && !donnees.filiereExiste(filiere)) {
+            if (filiere != null && !Module.filiereExiste(filiere)) {
                 supprimerCookie(req, resp);
                 filiere = null;
             }
         }
 
-        // MVC : la servlet prépare les données, la vue les affiche
         req.setAttribute("titre", (filiere != null) ? "Catalogue des modules " + filiere : "Catalogue des modules");
         req.setAttribute("filiere", filiere);
         req.setAttribute("modules", (filiere != null) ? moduleDao.findByFiliere(filiere) : moduleDao.findAll());
-        // L'attribut « message » éventuel (posé par RechercheServlet) est déjà dans la requête.
         req.getRequestDispatcher("/WEB-INF/vues/modules.jsp").forward(req, resp);
     }
 
     private void afficherDetail(HttpServletRequest req, HttpServletResponse resp, String code)
             throws ServletException, IOException {
 
-        ModuleDao moduleDao = (ModuleDao) getServletContext().getAttribute("moduleDao");
         Module m = moduleDao.findByCode(code);
         if (m == null) {
             resp.sendError(HttpServletResponse.SC_NOT_FOUND, "Module inconnu : " + code);

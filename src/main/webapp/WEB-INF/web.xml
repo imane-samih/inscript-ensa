@@ -59,23 +59,11 @@
         <param-name>anneeUniversitaire</param-name>
         <param-value>2026-2027</param-value>
     </context-param>
+    <!-- TP 3 : la connexion à la base est déclarée dans GlassFish (pool InscriptPool, ressource jdbc/inscript),
+         plus dans web.xml. Le compte admin reste vérifié par ConnexionServlet jusqu'au TP 4. -->
     <context-param>
-        <param-name>delaiVerificationMs</param-name>
-        <param-value>0</param-value>
-    </context-param>
-
-    <!-- 3. TP 2 : la connexion à la base, lue par DemarrageListener (pas écrite dans le code) -->
-    <context-param>
-        <param-name>db.url</param-name>
-        <param-value>jdbc:mysql://localhost:3306/inscript_ensa</param-value>
-    </context-param>
-    <context-param>
-        <param-name>db.utilisateur</param-name>
-        <param-value>inscript</param-value>
-    </context-param>
-    <context-param>
-        <param-name>db.motDePasse</param-name>
-        <param-value>inscript2026</param-value>
+        <param-name>admin.motDePasse</param-name>
+        <param-value>admin2026</param-value>
     </context-param>
 
     <!-- Les formulaires envoient de l'UTF-8 : les accents saisis arrivent intacts en base -->

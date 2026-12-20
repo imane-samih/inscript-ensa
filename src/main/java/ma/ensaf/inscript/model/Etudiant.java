@@ -1,23 +1,48 @@
 package ma.ensaf.inscript.model;
 
-/** Un étudiant. Mot de passe en clair : acceptable pour le TP 1 seulement (voir le TP 4). */
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+
+/** Un étudiant : une entité JPA, une ligne de la table etudiant. Mot de passe en clair jusqu'au TP 4. */
+@Entity
+@Table(name = "etudiant")
 public class Etudiant {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)   // la clé est choisie par MySQL (AUTO_INCREMENT)
+    private Long id;
+
+    @Column(nullable = false, unique = true, length = 10)
     private String cne;
+
+    @Column(nullable = false, length = 50)
     private String nom;
+
+    @Column(nullable = false, length = 50)
     private String prenom;
+
+    @Column(nullable = false, length = 10)
     private String filiere;
+
+    @Column(name = "mot_de_passe")                        // le nom de la colonne diffère de l'attribut
     private String motDePasse;
+
+    @OneToMany(mappedBy = "etudiant")
+    private List<Inscription> inscriptions = new ArrayList<>();
 
     public Etudiant() {
     }
 
-    public Etudiant(String cne, String nom, String prenom, String filiere, String motDePasse) {
-        this.cne = cne;
-        this.nom = nom;
-        this.prenom = prenom;
-        this.filiere = filiere;
-        this.motDePasse = motDePasse;
+    public Long getId() {
+        return id;
     }
 
     public String getCne() {
@@ -58,5 +83,9 @@ public class Etudiant {
 
     public void setMotDePasse(String motDePasse) {
         this.motDePasse = motDePasse;
+    }
+
+    public List<Inscription> getInscriptions() {
+        return inscriptions;
     }
 }

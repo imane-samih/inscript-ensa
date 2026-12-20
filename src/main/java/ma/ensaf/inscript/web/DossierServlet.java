@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import jakarta.inject.Inject;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -11,13 +12,16 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
-import ma.ensaf.inscript.model.Donnees;
 import ma.ensaf.inscript.model.Etudiant;
+import ma.ensaf.inscript.service.InscriptionService;
 
-/** Le dossier de l'étudiant connecté. R6 : le CNE vient de la session, jamais de l'URL. */
+/** Le dossier de l'étudiant connecté, lu dans la base par le service. R6 : le CNE vient de la session. */
 @WebServlet("/etudiant/dossier")
 public class DossierServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+
+    @Inject
+    private InscriptionService service;
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -30,10 +34,8 @@ public class DossierServlet extends HttpServlet {
             return;
         }
 
-        Donnees donnees = (Donnees) getServletContext().getAttribute("donnees");
-        Etudiant etudiant = donnees.etudiant(cne);
+        Etudiant etudiant = service.etudiant(cne);
 
-        // Message flash : lu dans la session, effacé, puis passé à la vue par la requête
         Object flash = session.getAttribute("flash");
         session.removeAttribute("flash");
 
@@ -43,7 +45,8 @@ public class DossierServlet extends HttpServlet {
 
         req.setAttribute("titre", "Dossier de " + etudiant.getPrenom() + " " + etudiant.getNom());
         req.setAttribute("etudiant", etudiant);
-        req.setAttribute("inscriptions", donnees.inscriptionsDe(cne));
+        req.setAttribute("inscriptions", service.inscriptionsDe(cne));
+        req.setAttribute("semestres", service.semestresDe(etudiant.getFiliere()));
         req.setAttribute("flash", flash);
         req.setAttribute("tailleMonPanier", (panier != null) ? panier.size() : 0);
         req.setAttribute("connectes", (connectes != null) ? connectes.get() : 0);

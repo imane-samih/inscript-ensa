@@ -10,10 +10,20 @@
 
 <h2>Inscriptions (${inscriptions.size()})</h2>
 <ul>
-  <c:forEach var="m" items="${inscriptions}">
-    <li><c:out value="${m.code}"/> - <c:out value="${m.intitule}"/> (semestre ${m.semestre})</li>
+  <c:forEach var="i" items="${inscriptions}">
+    <li><c:out value="${i.module.code}"/> - <c:out value="${i.module.intitule}"/>
+      (semestre ${i.module.semestre}, inscrit(e) le ${i.dateInscription})</li>
   </c:forEach>
 </ul>
+
+<%-- R4 : un bouton par semestre de la filière, tout ou rien --%>
+<h2>Inscription à tout un semestre</h2>
+<c:forEach var="s" items="${semestres}">
+  <form action="<c:url value='/etudiant/semestre'/>" method="post" style="display:inline;">
+    <input type="hidden" name="semestre" value="${s}">
+    <input type="submit" value="S'inscrire à tout le semestre ${s}">
+  </form>
+</c:forEach>
 
 <p>Panier : ${tailleMonPanier} module(s). Étudiants connectés : ${connectes}</p>
 <p style="color:#666; font-size:0.9em;">Session <c:out value="${pageContext.session.id}"/>,

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee
+                             https://jakarta.ee/xml/ns/jakartaee/web-app_6_1.xsd"
+         version="6.1">
+
+    <display-name>Inscript ENSA</display-name>
+
+    <!-- Durée de session (15 min) et Cookie HTTP-Only -->
+    <session-config>
+        <session-timeout>15</session-timeout>
+        <cookie-config>
+            <http-only>true</http-only>
+        </cookie-config>
+    </session-config>
+
+    <!-- 1. Déclarations des Filtres (Ordre : Journal, Maintenance, Auth, Admin) -->
+    <filter>
+        <filter-name>JournalFilter</filter-name>
+        <filter-class>ma.ensaf.inscript.filtre.JournalFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>JournalFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <filter>
+        <filter-name>MaintenanceFilter</filter-name>
+        <filter-class>ma.ensaf.inscript.filtre.MaintenanceFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>MaintenanceFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <filter>
+        <filter-name>AuthFilter</filter-name>
+        <filter-class>ma.ensaf.inscript.filtre.AuthFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>AuthFilter</filter-name>
+        <url-pattern>/etudiant/*</url-pattern>
+    </filter-mapping>
+
+    <filter>
+        <filter-name>AdminFilter</filter-name>
+        <filter-class>ma.ensaf.inscript.filtre.AdminFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>AdminFilter</filter-name>
+        <url-pattern>/admin/*</url-pattern>
+        <dispatcher>REQUEST</dispatcher>
+        <dispatcher>FORWARD</dispatcher>
+    </filter-mapping>
+
+    <!-- 2. Paramètres de contexte -->
+    <context-param>
+        <param-name>anneeUniversitaire</param-name>
+        <param-value>2026-2027</param-value>
+    </context-param>
+    <context-param>
+        <param-name>delaiVerificationMs</param-name>
+        <param-value>0</param-value>
+    </context-param>
+
+</web-app>

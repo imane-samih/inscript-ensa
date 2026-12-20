@@ -1,0 +1,9 @@
+﻿# Fichiers générés par la compilation
+target/
+build/
+bin/
+*.class
+*.war
+# Fichiers personnels
+*.log
+.metadata/

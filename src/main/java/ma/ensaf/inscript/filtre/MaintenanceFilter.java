@@ -24,10 +24,10 @@ public class MaintenanceFilter implements Filter {
         if (Boolean.TRUE.equals(maintenance)) {
             String chemin = req.getRequestURI().substring(req.getContextPath().length());
 
-            // On laisse passer uniquement l'administration, la connexion et les fragments
-            boolean autorise = chemin.startsWith("/admin/") 
-                    || chemin.equals("/connexion") 
-                    || chemin.startsWith("/fragments/");
+            // On laisse passer uniquement l'administration et la connexion.
+            // (Les vues de WEB-INF/vues sont atteintes par forward : ce filtre, en REQUEST, ne les voit pas.)
+            boolean autorise = chemin.startsWith("/admin/")
+                    || chemin.equals("/connexion");
 
             if (!autorise) {
                 resp.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE, "Inscript'ENSA est en maintenance");

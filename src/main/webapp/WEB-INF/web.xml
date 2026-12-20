@@ -64,4 +64,22 @@
         <param-value>0</param-value>
     </context-param>
 
+    <!-- 3. TP 2 : la connexion à la base, lue par DemarrageListener (pas écrite dans le code) -->
+    <context-param>
+        <param-name>db.url</param-name>
+        <param-value>jdbc:mysql://localhost:3306/inscript_ensa</param-value>
+    </context-param>
+    <context-param>
+        <param-name>db.utilisateur</param-name>
+        <param-value>inscript</param-value>
+    </context-param>
+    <context-param>
+        <param-name>db.motDePasse</param-name>
+        <param-value>inscript2026</param-value>
+    </context-param>
+
+    <!-- Les formulaires envoient de l'UTF-8 : les accents saisis arrivent intacts en base -->
+    <request-character-encoding>UTF-8</request-character-encoding>
+    <response-character-encoding>UTF-8</response-character-encoding>
+
 </web-app>

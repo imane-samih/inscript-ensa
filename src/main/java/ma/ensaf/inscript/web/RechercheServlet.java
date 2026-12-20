@@ -1,7 +1,6 @@
 package ma.ensaf.inscript.web;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,10 +10,10 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import ma.ensaf.inscript.model.Donnees;
+import ma.ensaf.inscript.dao.ModuleDao;
 import ma.ensaf.inscript.model.Module;
 
-/** Situation 2 : la recherche montre sendRedirect, forward et l'attribut de requête. */
+/** La recherche : sendRedirect, forward et attribut de requête (TP 1), avec une vue JSP. */
 @WebServlet("/recherche")
 public class RechercheServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
@@ -25,44 +24,39 @@ public class RechercheServlet extends HttpServlet {
 
         String q = req.getParameter("q");
 
-        // 1. q absent ou vide : redirection (302, nouvelle requête, l'URL change).
+        // 1. q absent ou vide : redirection
         if (q == null || q.isBlank()) {
             resp.sendRedirect(req.getContextPath() + "/modules");
             return;
         }
 
-        Donnees donnees = (Donnees) getServletContext().getAttribute("donnees");
+        ModuleDao moduleDao = (ModuleDao) getServletContext().getAttribute("moduleDao");
         String recherche = q.trim().toLowerCase();
         List<Module> trouves = new ArrayList<>();
-        for (Module m : donnees.modules()) {
+        for (Module m : moduleDao.findAll()) {
             if (m.getCode().toLowerCase().contains(recherche)
                     || m.getIntitule().toLowerCase().contains(recherche)) {
                 trouves.add(m);
             }
         }
 
-        // 2. Un seul résultat : forward (côté serveur, l'URL du navigateur ne change pas).
+        // 2. Un seul résultat : forward vers sa fiche
         if (trouves.size() == 1) {
             req.getRequestDispatcher("/modules/" + trouves.get(0).getCode()).forward(req, resp);
             return;
         }
 
-        // 3. Aucun : le message voyage dans un attribut de REQUÊTE, conservé par le forward
-        //    (il serait perdu avec un sendRedirect : E3).
+        // 3. Aucun : message dans un attribut de requête, conservé par le forward
         if (trouves.isEmpty()) {
             req.setAttribute("message", "Aucun module ne correspond à « " + q.trim() + " »");
             req.getRequestDispatcher("/modules").forward(req, resp);
             return;
         }
 
-        // 4. Plusieurs : une page de résultats.
-        PrintWriter out = Page.debut(req, resp, "Résultats pour « " + q.trim() + " »");
-        out.println("<ul>");
-        for (Module m : trouves) {
-            out.println("<li><a href='" + req.getContextPath() + "/modules/" + Html.echapper(m.getCode()) + "'>"
-                    + Html.echapper(m.getCode()) + " - " + Html.echapper(m.getIntitule()) + "</a></li>");
-        }
-        out.println("</ul>");
-        Page.fin(req, resp);
+        // 4. Plusieurs : la vue des résultats
+        req.setAttribute("titre", "Résultats pour « " + q.trim() + " »");
+        req.setAttribute("q", q.trim());
+        req.setAttribute("modules", trouves);
+        req.getRequestDispatcher("/WEB-INF/vues/resultats.jsp").forward(req, resp);
     }
 }

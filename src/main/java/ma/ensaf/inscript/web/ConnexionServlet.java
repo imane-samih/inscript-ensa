@@ -1,7 +1,6 @@
 package ma.ensaf.inscript.web;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.util.ArrayList;
 
 import jakarta.servlet.ServletException;
@@ -17,10 +16,13 @@ import ma.ensaf.inscript.model.Donnees;
 public class ConnexionServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
+    private static final String VUE = "/WEB-INF/vues/connexion.jsp";
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
-        afficherFormulaire(req, resp, "", null);
+        req.setAttribute("titre", "Connexion");
+        req.getRequestDispatcher(VUE).forward(req, resp);
     }
 
     @Override
@@ -39,21 +41,19 @@ public class ConnexionServlet extends HttpServlet {
         boolean etudiant = !admin && donnees.connecter(identifiant, motDePasse);
 
         if (!admin && !etudiant) {
-            // Formulaire en erreur : réaffiché directement, sans redirection.
-            afficherFormulaire(req, resp, identifiant, "CNE ou mot de passe incorrect");
+            // Formulaire en erreur : la vue est réaffichée directement, l'identifiant est conservé (${param.identifiant})
+            req.setAttribute("titre", "Connexion");
+            req.setAttribute("erreur", "CNE ou mot de passe incorrect");
+            req.getRequestDispatcher(VUE).forward(req, resp);
             return;
         }
 
-        // E2 : changeSessionId() change l'IDENTIFIANT de la session mais garde son CONTENU.
-        // Si Salma était connectée dans ce navigateur, Hajar hériterait de son panier.
-        // On jette donc l'ancienne session (et tout ce qu'elle contient) avant de connecter.
+        // On jette l'ancienne session (et son panier), puis un identifiant neuf après l'authentification
         HttpSession ancienne = req.getSession(false);
         if (ancienne != null) {
             ancienne.invalidate();
         }
-        HttpSession session = req.getSession(); // nouvelle session, vide
-        // Q3.1 : un identifiant neuf après l'authentification empêche la fixation de session
-        // (un attaquant qui aurait imposé son JSESSIONID avant la connexion ne peut plus l'utiliser).
+        HttpSession session = req.getSession();
         req.changeSessionId();
 
         if (admin) {
@@ -62,28 +62,9 @@ public class ConnexionServlet extends HttpServlet {
             return;
         }
 
-        session.setAttribute("cne", identifiant);           // déclenche PresenceListener (+1)
+        session.setAttribute("cne", identifiant);           // PresenceListener : +1
         session.setAttribute("role", "etudiant");
         session.setAttribute("panier", new ArrayList<String>());
         resp.sendRedirect(req.getContextPath() + "/etudiant/dossier");
-    }
-
-    private void afficherFormulaire(HttpServletRequest req, HttpServletResponse resp,
-            String identifiant, String erreur) throws ServletException, IOException {
-
-        PrintWriter out = Page.debut(req, resp, "Connexion");
-
-        if (erreur != null) {
-            out.println("<p style='color:red; font-weight:bold;'>" + Html.echapper(erreur) + "</p>");
-        }
-
-        out.println("<form action='" + req.getContextPath() + "/connexion' method='post'>");
-        out.println("<p><label>Identifiant (CNE ou admin) : <input type='text' name='identifiant' value='"
-                + Html.echapper(identifiant) + "'></label></p>");
-        out.println("<p><label>Mot de passe : <input type='password' name='motDePasse'></label></p>");
-        out.println("<p><input type='submit' value='Se connecter'></p>");
-        out.println("</form>");
-
-        Page.fin(req, resp);
     }
 }

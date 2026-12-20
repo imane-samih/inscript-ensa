@@ -1,0 +1,16 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<hr>
+<footer style="font-size:0.9em; color:#333;">
+  <p>ENSA Fès, année universitaire <c:out value="${initParam.anneeUniversitaire}"/></p>
+  <%-- Ligne de contrôle. La vue est atteinte par un forward : getRequestURI() donne l'URI de la JSP.
+       L'URL demandée par le navigateur est dans l'attribut jakarta.servlet.forward.request_uri. --%>
+  <p><code><c:out value="${pageContext.request.method}"/>
+    URL demandée = <c:out value="${requestScope['jakarta.servlet.forward.request_uri']}"/>
+    | servletPath = <c:out value="${requestScope['jakarta.servlet.forward.servlet_path']}"/>
+    | pathInfo = <c:out value="${requestScope['jakarta.servlet.forward.path_info']}" default="null"/>
+    | queryString = <c:out value="${requestScope['jakarta.servlet.forward.query_string']}" default="null"/></code></p>
+  <p><code>requestURI = <c:out value="${pageContext.request.requestURI}"/></code></p>
+</footer>
+</body>
+</html>

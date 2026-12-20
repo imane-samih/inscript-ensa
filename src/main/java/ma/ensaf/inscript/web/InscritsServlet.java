@@ -1,7 +1,7 @@
 package ma.ensaf.inscript.web;
 
 import java.io.IOException;
-import java.io.PrintWriter;
+import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.servlet.ServletException;
@@ -9,12 +9,13 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
+import ma.ensaf.inscript.dao.ModuleDao;
 import ma.ensaf.inscript.model.Donnees;
-import ma.ensaf.inscript.model.Etudiant;
 import ma.ensaf.inscript.model.Module;
 
-/** Situation 4 : page d'administration, protégée par AdminFilter (R5). */
+/** Page d'administration, protégée par AdminFilter (R5). */
 @WebServlet("/admin/inscrits")
 public class InscritsServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
@@ -24,48 +25,40 @@ public class InscritsServlet extends HttpServlet {
             throws ServletException, IOException {
 
         Donnees donnees = (Donnees) getServletContext().getAttribute("donnees");
-        String ctx = req.getContextPath();
+        ModuleDao moduleDao = (ModuleDao) getServletContext().getAttribute("moduleDao");
         String code = req.getParameter("code");
 
+        // ?code=M231 : les inscrits d'un module
         if (code != null && !code.isBlank()) {
             code = code.trim();
-            Module m = donnees.module(code);
+            Module m = moduleDao.findByCode(code);
             if (m == null) {
                 resp.sendError(HttpServletResponse.SC_NOT_FOUND, "Module inconnu : " + code);
                 return;
             }
-            PrintWriter out = Page.debut(req, resp, "Inscrits à " + m.getCode() + " - " + m.getIntitule());
-            List<Etudiant> inscrits = donnees.inscritsA(code);
-            out.println("<p>" + inscrits.size() + " inscrit(s), " + m.getPlaces() + " place(s) restante(s).</p>");
-            out.println("<ul>");
-            for (Etudiant e : inscrits) {
-                out.println("<li>" + Html.echapper(e.getCne()) + " - " + Html.echapper(e.getPrenom())
-                        + " " + Html.echapper(e.getNom()) + "</li>");
-            }
-            out.println("</ul>");
-            out.println("<p><a href='" + ctx + "/admin/inscrits'>Retour à la liste</a></p>");
-            Page.fin(req, resp);
+            req.setAttribute("titre", "Inscrits à " + m.getCode() + " - " + m.getIntitule());
+            req.setAttribute("module", m);
+            req.setAttribute("inscrits", donnees.inscritsA(code));
+            req.getRequestDispatcher("/WEB-INF/vues/inscrits.jsp").forward(req, resp);
             return;
         }
 
-        PrintWriter out = Page.debut(req, resp, "Administration : inscrits par module");
-        out.println("<table border='1'>");
-        out.println("<tr><th>Module</th><th>Intitulé</th><th>Inscrits</th><th>Places restantes</th></tr>");
-        for (Module m : donnees.modules()) {
-            out.println("<tr><td><a href='" + ctx + "/admin/inscrits?code=" + Html.echapper(m.getCode()) + "'>"
-                    + Html.echapper(m.getCode()) + "</a></td>"
-                    + "<td>" + Html.echapper(m.getIntitule()) + "</td>"
-                    + "<td>" + donnees.inscritsA(m.getCode()).size() + "</td>"
-                    + "<td>" + m.getPlaces() + "</td></tr>");
+        // Sans code : un tableau des modules, avec leur nombre d'inscrits
+        List<LigneInscrits> lignes = new ArrayList<>();
+        for (Module m : moduleDao.findAll()) {
+            lignes.add(new LigneInscrits(m, donnees.inscritsA(m.getCode()).size()));
         }
-        out.println("</table>");
 
-        boolean maintenance = Boolean.TRUE.equals(getServletContext().getAttribute("maintenance"));
-        out.println("<form action='" + ctx + "/admin/maintenance' method='post'>"
-                + "<p>Maintenance : <strong>" + (maintenance ? "activée" : "désactivée") + "</strong> "
-                + "<input type='submit' value='" + (maintenance ? "Désactiver" : "Activer") + " la maintenance'>"
-                + "</p></form>");
+        // Message flash de la suppression (Post/Redirect/Get)
+        HttpSession session = req.getSession(false);
+        if (session != null) {
+            req.setAttribute("flash", session.getAttribute("flash"));
+            session.removeAttribute("flash");
+        }
 
-        Page.fin(req, resp);
+        req.setAttribute("titre", "Administration : inscrits par module");
+        req.setAttribute("lignes", lignes);
+        req.setAttribute("maintenance", Boolean.TRUE.equals(getServletContext().getAttribute("maintenance")));
+        req.getRequestDispatcher("/WEB-INF/vues/inscrits.jsp").forward(req, resp);
     }
 }
